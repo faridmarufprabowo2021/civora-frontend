@@ -1,0 +1,76 @@
+/* CIVORA Neo-Tactile Editorial Design Tokens
+ * Clean-room design system calibrated from replica/design/tokens.json (WCAG AA/AAA verified).
+ */
+
+:root {
+  /* Typography */
+  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-heading: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-hand: "Caveat", cursive;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Core Canvas & Surfaces */
+  --color-bg: #f4f6f1;
+  --color-paper: #f4f6f1;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #eaf0e7;
+  --color-dark-canvas: #112822;
+  --color-dark-surface: #193830;
+  --color-dark-footer: #062119;
+
+  /* Ink & Borders */
+  --color-text: #0a0f0d;
+  --color-heading: #0a0f0d;
+  --color-body: #43544c;
+  --color-muted: #4f6259;
+  --color-on-dark: #f3f6f2;
+  --color-on-dark-muted: #b4c7be;
+  --color-border: #d2dcd4;
+  --color-border-strong: #4f6259;
+  --color-border-ink: #0a0f0d;
+
+  /* Signature Electric Lime & Deep Forest Accents */
+  --color-accent: #d6ee30;
+  --color-accent-hover: #c5de1e;
+  --color-on-accent: #0a0f0d;
+  --color-accent-deep: #145c43;
+  --color-on-accent-deep: #ffffff;
+  --color-accent-soft: #e8f5ec;
+  --color-accent-wash: #eef7e0;
+
+  /* Semantic Action Roles (compatible with existing CIVORA utility classes) */
+  --color-primary: #145c43;
+  --color-primary-hover: #0e4632;
+  --color-secondary: #112822;
+  --color-secondary-hover: #193830;
+
+  /* Status Palette (WCAG AA verified) */
+  --color-success: #146344;
+  --color-success-bg: #e7f5ee;
+  --color-warning: #8f5106;
+  --color-warning-bg: #fdf4e4;
+  --color-danger: #b82d2d;
+  --color-danger-bg: #fbecec;
+  --color-info: #185d7a;
+  --color-info-bg: #eaf4f8;
+
+  /* Tactile Hard Offset Shadows */
+  --shadow-tactile-sm: 2px 2px 0px #0a0f0d;
+  --shadow-tactile: 3px 3px 0px #0a0f0d;
+  --shadow-tactile-lg: 5px 5px 0px #0a0f0d;
+  --shadow-tactile-dark: 4px 4px 0px #040d0a;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-studio: cubic-bezier(0.22, 1, 0.36, 1);
+}

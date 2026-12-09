@@ -1,0 +1,521 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    color-scheme: light;
+    scrollbar-color: #4f6259 #f4f6f1;
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+    background-color: var(--color-bg);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    caret-color: var(--color-primary);
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .font-editorial-display {
+    font-family: var(--font-display);
+    color: var(--color-heading);
+    font-style: normal;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  label[for],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea {
+    accent-color: var(--color-primary);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-hand {
+  font-family: var(--font-hand);
+  font-weight: 700;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border: 2px solid var(--color-border-ink);
+  box-shadow: var(--shadow-tactile-sm);
+  padding: 0.65rem 1.1rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition: top 0.15s ease-out;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* =========================================================
+   CIVORA NEO-TACTILE EDITORIAL SURFACE SYSTEM
+   Inspired by Ailene's dark-forest architectural grid,
+   crisp 2px ink framing, and tactile offset shadow physics.
+   ========================================================= */
+
+.hero-forest-grid {
+  background-color: var(--color-dark-canvas);
+  background-image:
+    linear-gradient(to right, rgba(243, 246, 242, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(243, 246, 242, 0.055) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
+
+.paper-editorial-grid {
+  background-color: var(--color-bg);
+  background-image:
+    linear-gradient(to right, rgba(10, 15, 13, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(10, 15, 13, 0.035) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
+
+.dotted-card-pattern {
+  background-image: radial-gradient(rgba(10, 15, 13, 0.16) 1.25px, transparent 1.25px);
+  background-size: 12px 12px;
+}
+
+.dark-dotted-pattern {
+  background-color: var(--color-dark-canvas);
+  background-image: radial-gradient(rgba(214, 238, 48, 0.14) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.tactile-card {
+  background: var(--color-surface);
+  border: 2px solid var(--color-border-ink);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-tactile-lg);
+  transition:
+    transform 180ms var(--ease-editorial),
+    box-shadow 180ms var(--ease-editorial),
+    background-color 180ms var(--ease-editorial);
+}
+
+.tactile-card-sm {
+  background: var(--color-surface);
+  border: 2px solid var(--color-border-ink);
+  border-radius: 1.125rem;
+  box-shadow: var(--shadow-tactile);
+  transition:
+    transform 180ms var(--ease-editorial),
+    box-shadow 180ms var(--ease-editorial);
+}
+
+.tactile-card-hover:hover {
+  transform: translate(-1.5px, -2px);
+  box-shadow: 6px 6px 0px #0a0f0d;
+}
+
+.tactile-card-dark {
+  background: var(--color-dark-surface);
+  border: 2px solid rgba(243, 246, 242, 0.16);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-tactile-dark);
+}
+
+.tactile-lime-card {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border: 2px solid var(--color-border-ink);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-tactile-lg);
+}
+
+.tactile-btn {
+  border: 2px solid var(--color-border-ink);
+  box-shadow: var(--shadow-tactile);
+  transition:
+    transform 120ms var(--ease-editorial),
+    box-shadow 120ms var(--ease-editorial),
+    background-color 180ms var(--ease-editorial),
+    color 180ms var(--ease-editorial);
+}
+
+.tactile-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #0a0f0d;
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px #0a0f0d;
+}
+
+.tactile-pill-sm {
+  border: 2px solid var(--color-border-ink);
+  box-shadow: var(--shadow-tactile-sm);
+  transition:
+    transform 120ms var(--ease-editorial),
+    box-shadow 120ms var(--ease-editorial),
+    background-color 180ms var(--ease-editorial),
+    color 180ms var(--ease-editorial);
+}
+
+.tactile-pill-sm:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px #0a0f0d;
+}
+
+.tactile-pill-sm:active:not(:disabled) {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0px 0px 0px #0a0f0d;
+}
+
+/* Harmonized Existing CIVORA Shape Primitives (used across interior/dashboard routes) */
+.shape-leaf,
+.shape-leaf-flip {
+  border-radius: 1.25rem;
+}
+
+.shape-arch,
+.shape-arch-soft {
+  border-radius: 1.5rem;
+}
+
+.shape-dossier-tag {
+  border-radius: 9999px;
+  padding-inline: 0.65rem;
+}
+
+.shape-stepped-tab {
+  border-radius: 9999px;
+  border: 2px solid var(--color-border-ink);
+}
+
+.shape-badge-leaf {
+  border-radius: 9999px;
+}
+
+.shape-input-studio {
+  border-radius: 0.875rem;
+}
+
+.shape-ticket {
+  position: relative;
+  border-radius: 1.25rem;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border-ink);
+  box-shadow: var(--shadow-tactile);
+}
+
+.civic-cushion {
+  background: var(--color-surface);
+  border-radius: 1.25rem;
+  border: 2px solid var(--color-border-ink);
+  box-shadow: var(--shadow-tactile);
+}
+
+.civic-cushion-soft {
+  background: var(--color-surface-subtle);
+  border-radius: 1.125rem;
+  border: 1.5px solid var(--color-border);
+}
+
+.civic-stage-dark {
+  background: var(--color-dark-canvas);
+  color: var(--color-on-dark);
+  border-radius: 1.5rem;
+  border: 2px solid var(--color-border-ink);
+  box-shadow: var(--shadow-tactile-lg);
+}
+
+.civic-shell-outer {
+  background: var(--color-surface-subtle);
+  border: 2px solid var(--color-border-ink);
+  border-radius: 1.375rem;
+  padding: 0.35rem;
+  box-shadow: var(--shadow-tactile);
+}
+
+.civic-shell-inner {
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: 1rem;
+}
+
+.civic-card {
+  background: var(--color-surface);
+  border: 1.5px solid #cfd9d1;
+  border-radius: 1.125rem;
+  box-shadow: 0 2px 0px rgba(10, 15, 13, 0.08);
+  transition:
+    transform 180ms var(--ease-editorial),
+    box-shadow 180ms var(--ease-editorial),
+    border-color 180ms var(--ease-editorial);
+}
+
+.civic-card-hover:hover {
+  border-color: var(--color-border-ink);
+  box-shadow: var(--shadow-tactile);
+  transform: translate(-1px, -2px);
+}
+
+.civic-ruled-row {
+  position: relative;
+  border-bottom: 1.5px solid var(--color-border);
+  transition: background-color 0.22s var(--ease-studio), padding-left 0.22s var(--ease-studio);
+}
+
+.civic-ruled-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14%;
+  bottom: 14%;
+  width: 4px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  border: 1px solid var(--color-border-ink);
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform 0.25s var(--ease-studio);
+}
+
+.civic-ruled-row:hover::before,
+.civic-ruled-row:focus-within::before,
+.civic-ruled-row[data-active="true"]::before {
+  transform: scaleY(1);
+}
+
+.civic-ruled-row:hover,
+.civic-ruled-row[data-active="true"] {
+  background-color: #eef5e9;
+}
+
+/* Smooth CSS Grid Accordion */
+.shape-accord-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.34s var(--ease-studio), opacity 0.24s var(--ease-editorial);
+  opacity: 0;
+}
+
+.shape-accord-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.shape-accord-inner {
+  overflow: hidden;
+}
+
+.btn-editorial {
+  transition:
+    transform 120ms var(--ease-editorial),
+    background-color 180ms var(--ease-editorial),
+    border-color 180ms var(--ease-editorial),
+    color 180ms var(--ease-editorial),
+    box-shadow 140ms var(--ease-editorial);
+}
+
+.civic-studio-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.civic-studio-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.28s var(--ease-studio);
+}
+
+.civic-studio-link:hover::after,
+.civic-studio-link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* Live Radar Pulse */
+@keyframes civic-radar-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+.civic-beacon-ring {
+  animation: civic-radar-ring 2.6s var(--ease-editorial) infinite;
+}
+
+/* Native <dialog> modal entry & scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  transition:
+    opacity 0.22s var(--ease-editorial),
+    transform 0.24s var(--ease-editorial),
+    display 0.24s allow-discrete,
+    overlay 0.24s allow-discrete;
+}
+
+@starting-style {
+  dialog:modal {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+dialog::backdrop {
+  background: rgba(6, 33, 25, 0.62);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Custom accessible range styling for Before/After comparison */
+.civora-compare-range {
+  appearance: none;
+  background: transparent;
+  touch-action: pan-y;
+}
+
+.civora-compare-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: 0;
+}
+
+.civora-compare-range::-moz-range-thumb {
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: 0;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 10;
+  background: var(--color-surface-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .civic-beacon-ring,
+  .civic-studio-link::after,
+  .civic-ruled-row::before {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .shape-accord-panel {
+    transition: none !important;
+  }
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
