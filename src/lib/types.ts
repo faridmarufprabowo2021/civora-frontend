@@ -50,6 +50,7 @@ export interface OrganizationMember {
   organization_id: string;
   organization?: Organization;
   user_id: string;
+  user?: User;
   member_role: string;
   joined_at: string;
 }

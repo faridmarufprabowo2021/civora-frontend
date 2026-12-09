@@ -10,6 +10,7 @@ import { apiFetch } from "@/lib/api";
 import { PROPOSAL_STATUS_LABELS } from "@/lib/format";
 import { Category, Proposal, Region } from "@/lib/types";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { getRbacCapabilities } from "@/lib/rbac";
 
 const VOICE_PASTELS = ["bg-[#D8B4FE]", "bg-[#7DD3FC]", "bg-[#FDE047]", "bg-[#86EFAC]"];
 
@@ -32,11 +33,8 @@ export default function DashboardVoicePage() {
   const [addressText, setAddressText] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const isReviewer =
-    user?.system_role === "admin" ||
-    memberships.some(
-      (m) => m.organization?.type === "authority" && m.organization.verification_status === "verified"
-    );
+  const rbac = getRbacCapabilities(user, memberships);
+  const isReviewer = rbac.canReviewProposals;
 
   const loadAll = useCallback(async () => {
     apiFetch<Proposal[]>("/api/v1/proposals")

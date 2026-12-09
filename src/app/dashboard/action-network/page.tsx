@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -21,6 +21,7 @@ import { apiFetch, uploadImage } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { ActionNetworkItem, Activity, ActivityRegistration, Category } from "@/lib/types";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { getRbacCapabilities } from "@/lib/rbac";
 
 const NETWORK_PASTELS = ["bg-[#86EFAC]", "bg-[#FDE047]", "bg-[#7DD3FC]", "bg-[#FDBA74]"];
 
@@ -53,12 +54,9 @@ export default function DashboardActionNetworkPage() {
   const [afterUrl, setAfterUrl] = useState("/uploads/demo-park-after.svg");
   const [resolveLinked, setResolveLinked] = useState(true);
 
-  const eligibleOrgs = memberships.filter(
-    (m) =>
-      m.organization?.verification_status === "verified" &&
-      (m.organization.type === "community" || m.organization.type === "educational")
-  );
-  const canManage = user?.system_role === "admin" || eligibleOrgs.length > 0;
+  const rbac = getRbacCapabilities(user, memberships);
+  const eligibleOrgs = rbac.verifiedCommunities;
+  const canManage = rbac.canCreateActivity;
 
   const loadAll = useCallback(async () => {
     apiFetch<ActionNetworkItem[]>("/api/v1/action-network")
@@ -79,11 +77,31 @@ export default function DashboardActionNetworkPage() {
     loadAll();
   }, [loadAll]);
 
+  const deepLinkHandledRef = useRef(false);
+
   useEffect(() => {
     if (eligibleOrgs[0] && !orgId) {
       setOrgId(eligibleOrgs[0].organization_id);
     }
   }, [eligibleOrgs, orgId]);
+
+  useEffect(() => {
+    if (deepLinkHandledRef.current || !canManage || networkItems.length === 0) return;
+    if (typeof window === "undefined") return;
+    const rid = new URLSearchParams(window.location.search).get("report_id");
+    if (!rid) return;
+    const matched = networkItems.find((it) => it.report.id === rid);
+    if (matched) {
+      deepLinkHandledRef.current = true;
+      setSelectedReport(matched);
+      setTitle(`Aksi Kolaboratif: ${matched.report.title}`);
+      setDescription(
+        `Menindaklanjuti laporan ${matched.report.tracking_code} di ${matched.report.address_text} bersama warga dan relawan.`
+      );
+      setLocationName(matched.report.address_text);
+      setCreateOpen(true);
+    }
+  }, [canManage, networkItems]);
 
   const openCreateFromReport = (item: ActionNetworkItem | null) => {
     setSelectedReport(item);
@@ -206,19 +224,46 @@ export default function DashboardActionNetworkPage() {
     >
       {!canManage && (
         <div className="rounded-2xl border-2 border-[#0A0F0D] bg-[#EAF4F8] shadow-[3px_3px_0px_#0A0F0D] p-4 sm:px-5 text-xs sm:text-sm text-[#0A0F0D] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 max-w-2xl">
             <TactileIconTile bgClass="bg-[#7DD3FC]" size="sm">
               <Sparkles className="w-4 h-4" strokeWidth={2.4} aria-hidden="true" />
             </TactileIconTile>
-            <span>
-              Butuh akun komunitas/kampus berstatus <strong>Terverifikasi</strong> untuk menginisiasi aksi.
-            </span>
+            {rbac.effectiveRole === "authority" ? (
+              <span>
+                <strong>Pemisahan Tugas RBAC ({rbac.roleLabel}):</strong> Mitra Instansi berwenang
+                memverifikasi &amp; menindaklanjuti eskalasi laporan. Pembuatan kegiatan relawan
+                khusus untuk Komunitas atau Kampus Terverifikasi.
+              </span>
+            ) : (
+              <span>
+                <strong>Mode Warga &amp; Relawan:</strong> Anda dapat mendaftar menjadi relawan di
+                kegiatan terbuka. Untuk membuat kegiatan baru, daftarkan komunitas/kampus agar
+                diverifikasi Admin.
+              </span>
+            )}
           </div>
-          <Link href="/dashboard/organizations">
-            <Button size="sm" variant="secondary">
-              Daftarkan Komunitas
-            </Button>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {rbac.effectiveRole === "authority" ? (
+              <Link href="/dashboard/reports">
+                <Button size="sm" variant="primary">
+                  Buka Antrean Verifikasi
+                </Button>
+              </Link>
+            ) : (
+              <>
+                <Link href="/community">
+                  <Button size="sm" variant="primary">
+                    Daftar Jadi Relawan
+                  </Button>
+                </Link>
+                <Link href="/dashboard/organizations">
+                  <Button size="sm" variant="secondary">
+                    Daftarkan Komunitas
+                  </Button>
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       )}
 
@@ -363,7 +408,7 @@ export default function DashboardActionNetworkPage() {
 
         <div className="space-y-4">
           {filteredActivities.map((act) => {
-            const isMine = eligibleOrgs.some((o) => o.organization_id === act.organization_id);
+            const canEditActivity = rbac.canManageActivity(act.organization_id);
             const ratio = Math.min(
               100,
               Math.round((act.registered_count / Math.max(1, act.volunteer_quota)) * 100)
@@ -417,7 +462,7 @@ export default function DashboardActionNetworkPage() {
                 </div>
 
                 <div className="md:col-span-4 border-t-2 md:border-t-0 md:border-l-2 border-dashed border-[#0A0F0D]/25 p-5 sm:p-6 flex flex-wrap md:flex-col justify-center gap-2.5 bg-[#F4F6F1]">
-                  {isMine || user?.system_role === "admin" ? (
+                  {canEditActivity ? (
                     <>
                       <Button
                         size="sm"

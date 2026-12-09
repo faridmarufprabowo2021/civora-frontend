@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { BookOpen, History, PlusCircle, ShieldAlert, Tags, Users } from "lucide-react";
 import { DashboardShell } from "@/components/civora/DashboardShell";
 import { Button } from "@/components/ui/primitives";
@@ -84,13 +85,25 @@ export default function AdminGovernancePage() {
 
   if (user && user.system_role !== "admin") {
     return (
-      <DashboardShell title="Panel Admin" subtitle="Akses terbatas untuk Administrator platform.">
-        <div className="civic-cushion p-10 text-center space-y-2">
-          <ShieldAlert className="w-8 h-8 text-[#B82D2D] mx-auto" aria-hidden="true" />
-          <div className="text-base font-bold text-[#0A0F0D]">Akses Ditolak</div>
-          <p className="text-sm text-[#4F6259]">
-            Halaman ini hanya tersedia untuk akun dengan peran Administrator.
+      <DashboardShell
+        badge="RBAC · Akses Terbatas"
+        title="Panel"
+        highlight="Admin"
+        subtitle="Akses terbatas untuk Administrator platform."
+      >
+        <div className="tactile-card bg-white p-10 text-center space-y-3">
+          <ShieldAlert className="w-9 h-9 text-[#B82D2D] mx-auto" aria-hidden="true" />
+          <div className="font-display text-lg font-extrabold text-[#0A0F0D]">Akses Ditolak (403 RBAC)</div>
+          <p className="text-sm text-[#4F6259] max-w-md mx-auto">
+            Halaman tata kelola pengguna, taksonomi kategori, dan audit log sistem hanya tersedia untuk Administrator.
           </p>
+          <div className="pt-2">
+            <Link href="/dashboard">
+              <Button size="sm" variant="primary">
+                Kembali ke Beranda Ruang Kerja
+              </Button>
+            </Link>
+          </div>
         </div>
       </DashboardShell>
     );

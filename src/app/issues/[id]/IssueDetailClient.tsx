@@ -41,6 +41,7 @@ import {
   ReportStatusLog,
 } from "@/lib/types";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { getRbacCapabilities } from "@/lib/rbac";
 
 interface ReportDetailData {
   report: Report;
@@ -117,11 +118,8 @@ export function IssueDetailClient() {
     }
   };
 
-  const hasVerifiedCommunity = memberships.some(
-    (m) =>
-      m.organization?.verification_status === "verified" &&
-      (m.organization.type === "community" || m.organization.type === "educational")
-  );
+  const rbac = getRbacCapabilities(user, memberships);
+  const hasVerifiedCommunity = rbac.canCreateActivity;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F6F1]">
@@ -238,23 +236,34 @@ export function IssueDetailClient() {
                     <span className="tabular-nums">{data.report.support_count}</span>)
                   </Button>
 
-                  {(data.report.actionability === "community_solvable" ||
-                    data.report.actionability === "hybrid") &&
-                    data.report.status !== "resolved" && (
-                      <KineticLink
-                        href={
-                          hasVerifiedCommunity
-                            ? `/dashboard/action-network?report_id=${data.report.id}`
-                            : "/community"
-                        }
-                        label={
-                          hasVerifiedCommunity
-                            ? "Inisiasi Aksi Komunitas"
-                            : "Lihat Peluang Action Network"
-                        }
-                        tone="primary"
-                      />
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {rbac.canModerateReports && data.report.status !== "resolved" && (
+                      <Link href="/dashboard/reports">
+                        <Button variant="primary" size="sm">
+                          <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                          Verifikasi / Update Status
+                        </Button>
+                      </Link>
                     )}
+
+                    {(data.report.actionability === "community_solvable" ||
+                      data.report.actionability === "hybrid") &&
+                      data.report.status !== "resolved" && (
+                        <KineticLink
+                          href={
+                            hasVerifiedCommunity
+                              ? `/dashboard/action-network?report_id=${data.report.id}`
+                              : "/community"
+                          }
+                          label={
+                            hasVerifiedCommunity
+                              ? "Inisiasi Aksi Komunitas"
+                              : "Lihat Peluang Action Network"
+                          }
+                          tone="primary"
+                        />
+                      )}
+                  </div>
                 </div>
               </article>
 
@@ -341,6 +350,12 @@ export function IssueDetailClient() {
 
                 {user ? (
                   <form onSubmit={handleAddComment} className="space-y-3 pt-2">
+                    {rbac.canCommentOfficial && (
+                      <div className="inline-flex items-center gap-1.5 rounded-full bg-[#112822] text-[#D6EE30] border border-[#0A0F0D] px-3 py-1 text-[11px] font-extrabold">
+                        <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                        Komentar Anda otomatis ditandai Lencana Resmi ({rbac.organizationName || rbac.roleLabel})
+                      </div>
+                    )}
                     <label htmlFor="issue-comment" className="visually-hidden">
                       Tambahkan informasi kondisi lapangan
                     </label>

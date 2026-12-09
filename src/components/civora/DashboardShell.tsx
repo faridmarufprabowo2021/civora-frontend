@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
   Bell,
+  BookOpen,
   Building2,
   ClipboardList,
   Compass,
@@ -21,10 +22,12 @@ import {
   PlusCircle,
   Search,
   ShieldAlert,
+  ShieldCheck,
   UserCircle2,
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { getRbacCapabilities } from "@/lib/rbac";
 import { cn } from "@/components/ui/primitives";
 import { CivoraMark } from "@/components/civora/CivoraMark";
 import { HighlightMarker } from "@/components/ui/tactile-motion";
@@ -95,13 +98,7 @@ export function DashboardShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const verifiedOrgs = useMemo(
-    () =>
-      memberships.filter(
-        (m) => m.organization && m.organization.verification_status === "verified"
-      ),
-    [memberships]
-  );
+  const rbac = useMemo(() => getRbacCapabilities(user, memberships), [user, memberships]);
 
   const navGroups: SidebarGroup[] = useMemo(
     () => [
@@ -122,7 +119,7 @@ export function DashboardShell({
           },
           {
             href: "/dashboard/reports",
-            label: "Kelola Laporan",
+            label: rbac.canModerateReports ? "Verifikasi Laporan" : "Laporan Saya",
             icon: ClipboardList,
             badgeBg: "bg-[#FDBA74]",
           },
@@ -131,28 +128,42 @@ export function DashboardShell({
       {
         heading: "Kolaborasi",
         items: [
-          {
-            href: "/dashboard/action-network",
-            label: "Action Network",
-            icon: HandHeart,
-            badgeBg: "bg-[#D6EE30]",
-          },
+          ...(rbac.effectiveRole !== "authority"
+            ? [
+                {
+                  href: "/dashboard/action-network",
+                  label: rbac.canCreateActivity ? "Kelola Action Network" : "Action Network",
+                  icon: HandHeart,
+                  badgeBg: "bg-[#D6EE30]",
+                },
+              ]
+            : []),
           {
             href: "/dashboard/voice",
-            label: "CIVORA Voice",
+            label: rbac.canReviewProposals ? "Evaluasi CIVORA Voice" : "CIVORA Voice",
             icon: Megaphone,
             badgeBg: "bg-[#D8B4FE]",
           },
+          ...(rbac.canPublishServices
+            ? [
+                {
+                  href: "/dashboard/services",
+                  label: "Kurasi Layanan",
+                  icon: BookOpen,
+                  badgeBg: "bg-[#7DD3FC]",
+                },
+              ]
+            : []),
           {
             href: "/dashboard/organizations",
-            label: "Organisasi",
+            label: rbac.canVerifyOrganizations ? "Verifikasi Organisasi" : "Organisasi",
             icon: Building2,
             badgeBg: "bg-[#86EFAC]",
           },
         ],
       },
       {
-        heading: "Akun & Portal",
+        heading: "Akun & Tata Kelola",
         items: [
           {
             href: "/dashboard/notifications",
@@ -167,7 +178,7 @@ export function DashboardShell({
             icon: UserCircle2,
             badgeBg: "bg-[#BAE6FD]",
           },
-          ...(user?.system_role === "admin"
+          ...(rbac.canAccessAdminGovernance
             ? [
                 {
                   href: "/dashboard/admin",
@@ -187,7 +198,7 @@ export function DashboardShell({
         ],
       },
     ],
-    [unreadNotifications, user?.system_role]
+    [unreadNotifications, rbac]
   );
 
   const flatCmdItems = useMemo(() => {
@@ -216,10 +227,9 @@ export function DashboardShell({
     router.push("/");
   };
 
-  const roleLabel =
-    user.system_role === "admin"
-      ? "Admin"
-      : verifiedOrgs[0]?.organization?.name || "Warga";
+  const roleLabel = rbac.organizationName
+    ? `${rbac.roleShort} · ${rbac.organizationName}`
+    : rbac.roleLabel;
 
   const userInitial = (user.full_name || "C").trim().charAt(0).toUpperCase();
 
@@ -514,13 +524,18 @@ export function DashboardShell({
             <div className="space-y-2 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center rounded-full bg-[#112822] text-[#D6EE30] border border-[#0A0F0D] px-3 py-0.5 text-[11px] font-extrabold tracking-wide">
-                  {badge || (verifiedOrgs[0]?.organization?.name ? verifiedOrgs[0].organization.name : "Workspace Aktif")}
+                  {badge || rbac.organizationName || "Workspace Aktif"}
                 </span>
-                {user.system_role === "admin" && (
-                  <span className="font-mono-tech rounded-full bg-[#FDE047] text-[#0A0F0D] border border-[#0A0F0D] px-2.5 py-0.5 text-[10px] font-extrabold uppercase">
-                    Admin Mode
-                  </span>
-                )}
+                <span
+                  data-testid="rbac-role-badge"
+                  className={cn(
+                    "font-mono-tech inline-flex items-center gap-1 rounded-full text-[#0A0F0D] border border-[#0A0F0D] px-2.5 py-0.5 text-[10px] font-extrabold uppercase",
+                    rbac.roleBadgeBg
+                  )}
+                >
+                  <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                  RBAC: {rbac.roleLabel}
+                </span>
               </div>
 
               <h1 className="font-display text-3xl sm:text-[2.45rem] font-extrabold tracking-[-0.03em] text-[#0A0F0D] leading-[1.12]">
@@ -552,7 +567,11 @@ export function DashboardShell({
         >
           {[
             { href: "/dashboard", label: "Beranda", icon: LayoutDashboard },
-            { href: "/dashboard/action-network", label: "Aksi", icon: HandHeart },
+            rbac.canAccessAdminGovernance
+              ? { href: "/dashboard/admin", label: "Admin", icon: ShieldAlert }
+              : rbac.canModerateReports
+              ? { href: "/dashboard/reports", label: "Verifikasi", icon: ClipboardList }
+              : { href: "/dashboard/action-network", label: "Aksi", icon: HandHeart },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = pathname === tab.href;

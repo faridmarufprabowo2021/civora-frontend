@@ -1,7 +1,14 @@
 "use client";
 
 import React from "react";
-import { motion, MotionConfig, useReducedMotion } from "framer-motion";
+import {
+  motion,
+  MotionConfig,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 
 export function CivicMotionProvider({ children }: { children: React.ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
@@ -387,5 +394,94 @@ export function TactileReveal({
     >
       {children}
     </motion.div>
+  );
+}
+
+/**
+ * Springy magnetic pull wrapper for focal hero & section CTA buttons.
+ */
+export function MagneticWrap({
+  children,
+  strength = 0.24,
+  className = "inline-flex",
+}: {
+  children: React.ReactNode;
+  strength?: number;
+  className?: string;
+}) {
+  const reduced = useReducedMotion();
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const springX = useSpring(x, { stiffness: 280, damping: 20, mass: 0.4 });
+  const springY = useSpring(y, { stiffness: 280, damping: 20, mass: 0.4 });
+
+  const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reduced || e.pointerType === "touch") return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    x.set((e.clientX - cx) * strength);
+    y.set((e.clientY - cy) * strength);
+  };
+
+  const handleLeave = () => {
+    x.set(0);
+    y.set(0);
+  };
+
+  return (
+    <motion.div
+      onPointerMove={handleMove}
+      onPointerLeave={handleLeave}
+      style={{ x: springX, y: springY }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * 3D perspective pointer-tracking spring card for interactive showcase frames.
+ */
+export function PerspectiveTiltCard({
+  children,
+  maxDeg = 6,
+  className = "",
+}: {
+  children: React.ReactNode;
+  maxDeg?: number;
+  className?: string;
+}) {
+  const reduced = useReducedMotion();
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const spx = useSpring(px, { stiffness: 260, damping: 24 });
+  const spy = useSpring(py, { stiffness: 260, damping: 24 });
+  const rotateY = useTransform(spx, [-0.5, 0.5], [-maxDeg, maxDeg]);
+  const rotateX = useTransform(spy, [-0.5, 0.5], [maxDeg, -maxDeg]);
+
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reduced || e.pointerType === "touch") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    px.set((e.clientX - r.left) / Math.max(1, r.width) - 0.5);
+    py.set((e.clientY - r.top) / Math.max(1, r.height) - 0.5);
+  };
+
+  const onLeave = () => {
+    px.set(0);
+    py.set(0);
+  };
+
+  return (
+    <div style={{ perspective: 1100 }} className={className}>
+      <motion.div
+        onPointerMove={onMove}
+        onPointerLeave={onLeave}
+        style={reduced ? undefined : { rotateX, rotateY, transformStyle: "preserve-3d" }}
+      >
+        {children}
+      </motion.div>
+    </div>
   );
 }

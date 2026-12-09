@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { DashboardShell } from "@/components/civora/DashboardShell";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { getRbacCapabilities } from "@/lib/rbac";
 import { ActionabilityBadge, Button, EmptyState, StatusBadge } from "@/components/ui/primitives";
 import { CountUpValue } from "@/components/ui/motion";
 import { HandwrittenNote } from "@/components/ui/tactile-motion";
@@ -65,7 +66,8 @@ function urgencyDots(urgency: string): number {
 
 export default function DashboardOverviewPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, memberships } = useAuth();
+  const rbac = useMemo(() => getRbacCapabilities(user, memberships), [user, memberships]);
 
   const [analytics, setAnalytics] = useState<AnalyticsOverview | null>(null);
   const [allReports, setAllReports] = useState<Report[]>([]);
@@ -166,13 +168,94 @@ export default function DashboardOverviewPage() {
 
   const activeCategoryObj = categories.find((c) => c.id === selectedCategory);
 
+  const workspaceMeta =
+    rbac.effectiveRole === "admin"
+      ? {
+          title: "Pusat Kendali",
+          highlight: "Administrator",
+          subtitle:
+            "Moderasi laporan warga, verifikasi organisasi mitra, kelola kategori & direktori layanan, serta pantau log audit sistem.",
+          primaryHref: "/dashboard/admin",
+          primaryLabel: "Panel Tata Kelola Admin",
+          secondaryHref: "/dashboard/organizations",
+          secondaryLabel: `Verifikasi Organisasi (${pendingOrgs.length})`,
+        }
+      : rbac.effectiveRole === "authority"
+      ? {
+          title: "Pusat Tindak Lanjut",
+          highlight: "Instansi",
+          subtitle:
+            "Verifikasi & pilah jalur laporan warga, berikan tanggapan resmi pada usulan Voice, dan kurasi layanan publik Semarang.",
+          primaryHref: "/dashboard/reports",
+          primaryLabel: "Buka Antrean Verifikasi",
+          secondaryHref: "/dashboard/services",
+          secondaryLabel: "Kurasi Layanan Publik",
+        }
+      : rbac.effectiveRole === "community"
+      ? {
+          title: "Ruang Aksi",
+          highlight: "Komunitas",
+          subtitle:
+            "Adopsi laporan terverifikasi menjadi kegiatan gotong royong berkuota, catat kehadiran relawan, dan unggah bukti Before/After.",
+          primaryHref: "/dashboard/action-network",
+          primaryLabel: "Kelola Action Network",
+          secondaryHref: "/dashboard/reports/new",
+          secondaryLabel: "Lapor Isu Baru",
+        }
+      : {
+          title: "Pusat Aksi",
+          highlight: "Warga",
+          subtitle:
+            "Laporan berpeta dan kegiatan kolaborasi warga yang siap kamu tindak lanjuti. Progresmu tersimpan otomatis di akun CIVORA.",
+          primaryHref: "/dashboard/reports/new",
+          primaryLabel: "Lapor Isu Baru",
+          secondaryHref: "/community",
+          secondaryLabel: "Daftar Relawan Aksi",
+        };
+
   return (
     <DashboardShell
-      badge="Aksi Riil Semarang"
-      title="Pusat Aksi"
-      highlight="Warga"
-      subtitle="Laporan berpeta dan kegiatan kolaborasi warga yang siap kamu tindak lanjuti. Progresmu tersimpan otomatis di akun CIVORA."
+      badge={rbac.organizationName || "Aksi Riil Semarang"}
+      title={workspaceMeta.title}
+      highlight={workspaceMeta.highlight}
+      subtitle={workspaceMeta.subtitle}
     >
+      {/* Active RBAC Access & Role-Tailored Quick Actions Bar */}
+      <section
+        aria-label="Hak akses peran aktif"
+        className="rounded-2xl border-2 border-[#0A0F0D] bg-white shadow-[3px_3px_0px_#0A0F0D] px-4 sm:px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`font-mono-tech rounded-full border border-[#0A0F0D] px-2.5 py-0.5 text-[11px] font-extrabold text-[#0A0F0D] ${rbac.roleBadgeBg}`}
+          >
+            HAK AKSES · {rbac.roleShort.toUpperCase()}
+          </span>
+          {rbac.permissionChips.map((chip) => (
+            <span
+              key={chip}
+              className="rounded-full bg-[#F4F6F1] border border-[#0A0F0D]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#0A0F0D]"
+            >
+              ✓ {chip}
+            </span>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href={workspaceMeta.primaryHref}
+            className="tactile-pill-sm inline-flex items-center gap-1.5 rounded-full bg-[#D6EE30] text-[#0A0F0D] px-3.5 py-1.5 text-xs font-extrabold"
+          >
+            <span>{workspaceMeta.primaryLabel}</span>
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
+          <Link
+            href={workspaceMeta.secondaryHref}
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#0A0F0D] bg-[#F4F6F1] hover:bg-[#EAF0E7] text-[#0A0F0D] px-3.5 py-1.5 text-xs font-bold"
+          >
+            <span>{workspaceMeta.secondaryLabel}</span>
+          </Link>
+        </div>
+      </section>
       {/* ============================================================
           ROW 1: DARK DOTTED ACTION SPOTLIGHT + STACKED TACTILE KPI CARDS
          ============================================================ */}

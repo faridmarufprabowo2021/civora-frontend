@@ -1,18 +1,20 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Building2, CheckCircle2, GraduationCap, PlusCircle, ShieldCheck, Users, XCircle } from "lucide-react";
+import { Building2, CheckCircle2, GraduationCap, PlusCircle, ShieldCheck, UserPlus, Users, XCircle } from "lucide-react";
 import { DashboardShell } from "@/components/civora/DashboardShell";
 import { Button, SimulationBadge } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
 import { TactileIconTile } from "@/components/ui/tactile-motion";
 import { apiFetch } from "@/lib/api";
 import { ORG_TYPE_LABELS } from "@/lib/format";
-import { Organization, Region } from "@/lib/types";
+import { Organization, OrganizationMember, Region } from "@/lib/types";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { getRbacCapabilities } from "@/lib/rbac";
 
 export default function DashboardOrganizationsPage() {
-  const { user, refreshSession } = useAuth();
+  const { user, memberships, refreshSession } = useAuth();
+  const rbac = getRbacCapabilities(user, memberships);
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [regions, setRegions] = useState<Region[]>([]);
   const [typeFilter, setTypeFilter] = useState("");
@@ -24,6 +26,14 @@ export default function DashboardOrganizationsPage() {
   const [description, setDescription] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const [memberOrg, setMemberOrg] = useState<Organization | null>(null);
+  const [orgMembers, setOrgMembers] = useState<OrganizationMember[]>([]);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<"coordinator" | "owner">("coordinator");
+  const [inviteNotice, setInviteNotice] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviting, setInviting] = useState(false);
 
   const loadAll = useCallback(async () => {
     apiFetch<Organization[]>("/api/v1/organizations")
@@ -79,6 +89,42 @@ export default function DashboardOrganizationsPage() {
       }),
     });
     await loadAll();
+  };
+
+  const openMemberManager = async (org: Organization) => {
+    setMemberOrg(org);
+    setInviteEmail("");
+    setInviteRole("coordinator");
+    setInviteNotice(null);
+    setInviteError(null);
+    try {
+      const res = await apiFetch<OrganizationMember[]>(`/api/v1/organizations/${org.id}/members`);
+      setOrgMembers(res.data);
+    } catch {
+      setOrgMembers([]);
+    }
+  };
+
+  const handleInviteMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!memberOrg) return;
+    setInviting(true);
+    setInviteError(null);
+    setInviteNotice(null);
+    try {
+      await apiFetch(`/api/v1/organizations/${memberOrg.id}/members`, {
+        method: "POST",
+        body: JSON.stringify({ email: inviteEmail, member_role: inviteRole }),
+      });
+      setInviteEmail("");
+      setInviteNotice("Pengurus baru berhasil ditambahkan dan notifikasi telah dikirim.");
+      const res = await apiFetch<OrganizationMember[]>(`/api/v1/organizations/${memberOrg.id}/members`);
+      setOrgMembers(res.data);
+    } catch (err) {
+      setInviteError(err instanceof Error ? err.message : "Gagal menambahkan pengurus");
+    } finally {
+      setInviting(false);
+    }
   };
 
   const visibleOrgs = typeFilter ? orgs.filter((o) => o.type === typeFilter) : orgs;
@@ -184,26 +230,38 @@ export default function DashboardOrganizationsPage() {
                 </div>
               </div>
 
-              {user?.system_role === "admin" && org.verification_status === "pending" && (
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() => handleVerify(org.id, "verified")}
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    Setujui
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {(rbac.canVerifyOrganizations ||
+                  memberships.some(
+                    (m) => m.organization_id === org.id && m.member_role === "owner"
+                  )) && (
+                  <Button size="sm" variant="outline" onClick={() => openMemberManager(org)}>
+                    <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                    Kelola Pengurus
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    onClick={() => handleVerify(org.id, "rejected")}
-                  >
-                    <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                    Tolak
-                  </Button>
-                </div>
-              )}
+                )}
+
+                {rbac.canVerifyOrganizations && org.verification_status === "pending" && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => handleVerify(org.id, "verified")}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      Setujui
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      onClick={() => handleVerify(org.id, "rejected")}
+                    >
+                      <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      Tolak
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
           );
         })}
@@ -298,6 +356,87 @@ export default function DashboardOrganizationsPage() {
             {saving ? "Mengirim Pengajuan..." : "Ajukan Verifikasi"}
           </Button>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(memberOrg)}
+        onClose={() => setMemberOrg(null)}
+        title={`Kelola Pengurus · ${memberOrg?.name || ""}`}
+        subtitle="Tambahkan koordinator atau pemilik baru menggunakan email akun yang sudah terdaftar di CIVORA."
+      >
+        <div className="space-y-4">
+          {inviteError && (
+            <div className="rounded-xl border-2 border-[#B82D2D] bg-[#FBECEC] px-3.5 py-2 text-xs font-bold text-[#B82D2D]">
+              {inviteError}
+            </div>
+          )}
+          {inviteNotice && (
+            <div className="rounded-xl border-2 border-[#0A0F0D] bg-[#EEF7E0] px-3.5 py-2 text-xs font-bold text-[#0A0F0D]">
+              {inviteNotice}
+            </div>
+          )}
+
+          <form onSubmit={handleInviteMember} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div className="sm:col-span-7 space-y-1">
+                <label htmlFor="inv-email" className="text-xs font-bold text-[#0A0F0D]">
+                  Email Anggota Terdaftar
+                </label>
+                <input
+                  id="inv-email"
+                  type="email"
+                  required
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  placeholder="warga@civora.id"
+                  className="w-full h-10 px-3.5 rounded-xl border-2 border-[#0A0F0D]/25 bg-[#F4F6F1] text-sm"
+                />
+              </div>
+              <div className="sm:col-span-5 space-y-1">
+                <label htmlFor="inv-role" className="text-xs font-bold text-[#0A0F0D]">
+                  Peran Pengurus
+                </label>
+                <select
+                  id="inv-role"
+                  value={inviteRole}
+                  onChange={(e) => setInviteRole(e.target.value as "coordinator" | "owner")}
+                  className="w-full h-10 px-3 rounded-xl border-2 border-[#0A0F0D]/25 bg-[#F4F6F1] text-sm"
+                >
+                  <option value="coordinator">Koordinator</option>
+                  <option value="owner">Pemilik (Owner)</option>
+                </select>
+              </div>
+            </div>
+            <Button type="submit" size="sm" disabled={inviting}>
+              <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+              {inviting ? "Menambahkan..." : "Tambahkan Pengurus"}
+            </Button>
+          </form>
+
+          <div className="pt-3 border-t-2 border-[#0A0F0D]/10 space-y-2">
+            <div className="text-xs font-extrabold text-[#0A0F0D]">
+              Daftar Pengurus Aktif ({orgMembers.length})
+            </div>
+            <div className="space-y-2 max-h-56 overflow-y-auto">
+              {orgMembers.map((m) => (
+                <div
+                  key={m.id}
+                  className="rounded-xl border border-[#D2DCD4] bg-[#F4F6F1] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-bold text-[#0A0F0D] truncate">
+                      {m.user?.full_name || m.user_id}
+                    </div>
+                    <div className="text-[#4F6259] truncate">{m.user?.email || ""}</div>
+                  </div>
+                  <span className="font-mono-tech rounded-full bg-[#112822] text-[#D6EE30] px-2.5 py-0.5 text-[10px] font-bold uppercase shrink-0">
+                    {m.member_role}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </Modal>
     </DashboardShell>
   );

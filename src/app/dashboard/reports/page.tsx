@@ -10,6 +10,7 @@ import { apiFetch } from "@/lib/api";
 import { ACTIONABILITY_LABELS, formatDate, STATUS_LABELS } from "@/lib/format";
 import { Actionability, Organization, Report, ReportStatus } from "@/lib/types";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { getRbacCapabilities } from "@/lib/rbac";
 
 interface TriageHint {
   actionability: Actionability;
@@ -36,10 +37,9 @@ export default function DashboardReportsPage() {
   const [saving, setSaving] = useState(false);
   const [triageHint, setTriageHint] = useState<TriageHint | null>(null);
 
-  const verifiedAuthority = memberships.find(
-    (m) => m.organization?.type === "authority" && m.organization.verification_status === "verified"
-  );
-  const canModerate = user?.system_role === "admin" || Boolean(verifiedAuthority);
+  const rbac = getRbacCapabilities(user, memberships);
+  const verifiedAuthority = rbac.verifiedAuthorities[0];
+  const canModerate = rbac.canModerateReports;
 
   const loadData = useCallback(async () => {
     apiFetch<Report[]>("/api/v1/reports?mine=true&limit=50")
@@ -108,8 +108,14 @@ export default function DashboardReportsPage() {
 
   return (
     <DashboardShell
-      title="Kelola & Verifikasi Laporan"
-      subtitle="Pantau laporan pribadi atau verifikasi laporan warga masuk."
+      badge={canModerate ? "Moderasi Human-in-the-Loop" : "M1 · Laporan Pribadi"}
+      title={canModerate ? "Verifikasi &" : "Kelola"}
+      highlight={canModerate ? "Moderasi Laporan" : "Laporan Saya"}
+      subtitle={
+        canModerate
+          ? "Tinjau laporan warga masuk, konfirmasi saran Smart Triage, dan perbarui status resmi dengan catatan audit."
+          : "Pantau seluruh laporan berpeta yang Anda kirimkan beserta progres penanganannya secara transparan."
+      }
     >
       <div
         role="tablist"
